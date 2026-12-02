@@ -1,0 +1,31 @@
+{
+  "name": "shiguang-photo-organizer",
+  "version": "1.0.0",
+  "private": true,
+  "description": "拾光整理：照片与视频的日期归档工具",
+  "author": "MoWen",
+  "license": "UNLICENSED",
+  "main": "desktop/main.cjs",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test organize-photos.test.mjs desktop/core.test.mjs",
+    "test:ui": "node desktop/smoke.cjs",
+    "pack": "electron-builder --dir --win",
+    "dist": "electron-builder --win nsis portable"
+  },
+  "devDependencies": {
+    "electron": "45.5.0",
+    "electron-builder": "26.18.0",
+    "playwright": "1.65.2"
+  },
+  "build": {
+    "appId": "com.mowen.shiguang.organizer",
+    "productName": "拾光整理",
+    "directories": { "output": "dist" },
+    "files": ["desktop/**/*", "organize-photos.mjs", "!desktop/*.test.mjs", "!desktop/smoke.cjs"],
+    "asar": true,
+    "win": { "target": ["nsis", "portable"], "icon": "desktop/assets/icon.ico", "signExecutable": false },
+    "nsis": { "oneClick": false, "allowToChangeInstallationDirectory": true, "createDesktopShortcut": true, "artifactName": "Shiguang-Setup-${version}-${arch}.${ext}" },
+    "portable": { "artifactName": "Shiguang-Portable-${version}-${arch}.${ext}" }
+  }
+}

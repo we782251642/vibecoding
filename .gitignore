@@ -30,6 +30,7 @@ pnpm-debug.log*
 *.bak
 *.swp
 *.swo
+/photoOrganizer/artifacts/
 *~
 
 # Media downloader output and local progress records

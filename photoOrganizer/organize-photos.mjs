@@ -22,12 +22,12 @@ const LIMIT = 100;
 // 仅提示，不自动改日期；有更早的历史照片时可调整此下限。
 const EARLIEST_DATE = '1990-01-01';
 
-export function dateWarning(date, now = new Date()) {
+export function dateWarning(date, now = new Date(), earliest = EARLIEST_DATE) {
   const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
   if (!match || !validDate(`${match[1]}:${match[2]}:${match[3]} 00:00:00`)) return '日期无效';
   if (date > today) return `晚于今天（${today}），可能是设备时间设置错误`;
-  if (date < EARLIEST_DATE) return `早于 ${EARLIEST_DATE}，请确认是否为历史照片或时间信息错误`;
+  if (date < earliest) return `早于 ${earliest}，请确认是否为历史照片或时间信息错误`;
   return null;
 }
 
@@ -108,7 +108,7 @@ export function exifDate(buffer) {
   return null;
 }
 
-async function photoDate(filename, type) {
+export async function photoDate(filename, type) {
   const info = await stat(filename);
   if (type === 'video') return modifiedDate(info.mtime);
   const handle = await open(filename, 'r');
@@ -126,7 +126,7 @@ function modifiedDate(time) {
   return { date: `${time.getFullYear()}-${String(time.getMonth() + 1).padStart(2, '0')}-${String(time.getDate()).padStart(2, '0')}`, source: '修改时间' };
 }
 
-export function classify(photos) {
+export function classify(photos, limit = LIMIT) {
   const months = new Map();
   for (const photo of photos) {
     const month = photo.date.slice(0, 7);
@@ -144,7 +144,7 @@ export function classify(photos) {
       groups.push({ directory: path.join(month.slice(0, 4), month.slice(5), first === last ? first : `${first}_至_${last}`), photos: items });
     }
     for (const [, items] of [...days].sort(([a], [b]) => a.localeCompare(b))) {
-      if (items.filter(item => item.type !== 'video').length > LIMIT) { emit(pending); pending = []; emit(items); }
+      if (items.filter(item => item.type !== 'video').length > limit) { emit(pending); pending = []; emit(items); }
       else pending.push(...items);
     }
     emit(pending);
@@ -196,19 +196,19 @@ export async function scanMedia(root) {
   return { media, directories };
 }
 
-async function hashFile(filename) {
+export async function hashFile(filename) {
   const hash = createHash('sha256');
   for await (const chunk of createReadStream(filename)) hash.update(chunk);
   return hash.digest('hex');
 }
 
-async function exists(filename) {
+export async function exists(filename) {
   try { await lstat(filename); return true; }
   catch (error) { if (error.code === 'ENOENT') return false; throw error; }
 }
 
 // All paths, including journal paths during undo, must stay within this directory.
-async function safePath(root, filename) {
+export async function safePath(root, filename) {
   const relative = path.relative(root, path.resolve(filename));
   if (!relative || relative === '..' || relative.startsWith(`..${path.sep}`) || path.isAbsolute(relative)) {
     throw new Error(`路径不在整理目录内：${filename}`);
@@ -228,7 +228,7 @@ async function confirm(flags, message) {
   finally { rl.close(); }
 }
 
-async function cleanup(root) {
+export async function cleanup(root) {
   const { directories } = await scanMedia(root);
   for (const directory of directories) {
     try { await rmdir(directory); }
@@ -236,7 +236,7 @@ async function cleanup(root) {
   }
 }
 
-async function readRecords(filename) {
+export async function readRecords(filename) {
   const lines = (await readFile(filename, 'utf8')).trimEnd().split('\n');
   const records = [];
   for (const [index, line] of lines.entries()) {
